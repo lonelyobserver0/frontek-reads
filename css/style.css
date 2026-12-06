@@ -144,7 +144,7 @@ a:hover { text-decoration: underline; }
 .empty p { color: var(--grey); margin-bottom: 22px; }
 
 /* ---------- ARTICLES ---------- */
-.articles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.articles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .article { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); transition: transform .16s ease, box-shadow .16s ease; }
 .article:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(38,70,83,.13); }
 .article__meta { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: .8rem; }
@@ -253,7 +253,10 @@ a:hover { text-decoration: underline; }
 .footer__meta { text-align: right; }
 
 /* ---------- UPPERCASE BRAND ---------- */
-.nav__brand { text-transform: uppercase; letter-spacing: .04em; }
+.nav__brand { text-transform: uppercase; letter-spacing: .04em; display: inline-flex; align-items: center; white-space: nowrap; }
+.nav__brand .brand-mark { margin: 0 12px 0 0; }
+/* in a flex box the space after FRONTEK is dropped: put it back as a margin */
+.nav__brand > span { margin-left: .3em; }
 
 /* ---------- ARTICLE CARD: THUMBNAIL + ACTIONS ---------- */
 .article__row { display: flex; gap: 16px; align-items: flex-start; }
@@ -327,7 +330,7 @@ a:hover { text-decoration: underline; }
   .nav__links.open { display: flex; }
   .nav__links a { padding: 12px 24px; }
   .nav__toggle { display: block; }
-  .articles { grid-template-columns: 1fr; }
+  .articles { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: 1fr; }
   .footer__inner { flex-direction: column; }
   .footer__meta { text-align: left; }
@@ -335,4 +338,33 @@ a:hover { text-decoration: underline; }
 @media (max-width: 560px) {
   .search { flex-direction: column; }
   .search__input { width: 100%; }
+}
+
+/* ---------- PHONES ----------
+   A grid column of 1fr grows to its longest unbreakable word or link: minmax(0, 1fr)
+   above keeps cards inside the screen, and long words break instead of pushing out. */
+.article { min-width: 0; }
+.article__title a, .article__desc { overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .container { padding: 0 16px; }
+  .feedbody { padding: 24px 16px 56px; }
+  .feedhead { padding: 36px 0 28px; }
+  .nav__inner { gap: 10px; }
+  .nav__brand { font-size: 1rem; }
+  .nav__brand .brand-mark { width: 32px; height: 32px; margin-right: 8px; }
+  .nav__actions { gap: 6px; }
+  .iconbtn { width: 36px; height: 36px; font-size: 1.05rem; }
+  .nav__toggle { font-size: 1.4rem; padding: 0 2px; }
+  .nav__links a { padding: 12px 16px; }
+  .article { padding: 16px; }
+  .article__row { gap: 12px; }
+  .article__thumb { flex-basis: 64px; width: 64px; height: 64px; border-radius: 10px; }
+  .article__title a { font-size: 1.06rem; }
+  .article__foot { gap: 12px; flex-wrap: wrap; }
+}
+@media (max-width: 380px) {
+  .nav__brand { font-size: .9rem; letter-spacing: .02em; }
+  .nav__brand .brand-mark { width: 28px; height: 28px; }
+  .iconbtn { width: 34px; height: 34px; }
 }
