@@ -63,6 +63,17 @@
     </section>
 
     <section class="container feedbody">
+      <!-- app Android: nascosto di base, lo mostra app.js se non è stato chiuso -->
+      <aside class="appbanner" id="appBanner" hidden>
+        <span class="appbanner__ico" aria-hidden="true">📱</span>
+        <p class="appbanner__text">
+          <strong data-i18n="app_banner_title">Frontek Reads for Android</strong>
+          <span data-i18n="app_banner_body">Same feeds and catalog, fetched straight from your phone. Free, no ads, no account.</span>
+        </p>
+        <a class="appbanner__cta" href="https://github.com/lonelyobserver0/frontek-reads-app/releases/latest"
+           target="_blank" rel="noopener" data-i18n="app_banner_cta">Download the APK</a>
+        <button class="appbanner__close" id="appBannerClose" type="button" data-i18n-title="app_banner_close">×</button>
+      </aside>
       <div class="empty" id="emptyState">
         <div class="empty__ico">📡</div>
         <h2 data-i18n="home_empty_title">No subscriptions</h2>

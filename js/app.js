@@ -14,7 +14,8 @@
     settings: 'frss.settings',  // {proxy, lang, fontScale}
     cache:    'frss.cache',     // { feedUrl: {t:ms, items:[...]} }
     saved:    'frss.saved',     // [{...article, favorite, readLater, savedAt}]
-    read:     'frss.read'       // [key, …] articles already opened (capped)
+    read:     'frss.read',      // [key, …] articles already opened (capped)
+    appBanner:'frss.appBanner'  // 'closed' once the Android app banner is dismissed
   };
   var READ_CAP = 3000;          // cap remembered "read" keys to keep storage small
   var DEFAULT_PROXY = '/proxy?url={url}';
@@ -64,6 +65,7 @@
       nav_home:'Home', nav_favorites:'Favorites', nav_read_later:'Read later', nav_discover:'Discover',
       action_refresh:'Refresh', action_settings:'Settings', action_import:'Import', action_export:'Export',
       action_remove:'Remove', action_close:'Close', action_delete:'Delete', action_cancel:'Cancel',
+      app_banner_title:'Frontek Reads for Android', app_banner_body:'Same feeds and catalog, fetched straight from your phone. Free, no ads, no account.', app_banner_cta:'Download the APK', app_banner_close:'Hide',
       home_kicker:'Your feed', home_title:'Latest from your subscriptions',
       home_empty_title:'No subscriptions',
       home_empty_body:'Subscribe to a few sites and their latest articles will show up here — kept privately in your browser.',
@@ -127,6 +129,7 @@
       nav_home:'Home', nav_favorites:'Preferiti', nav_read_later:'Leggi più tardi', nav_discover:'Esplora',
       action_refresh:'Aggiorna', action_settings:'Impostazioni', action_import:'Importa', action_export:'Esporta',
       action_remove:'Rimuovi', action_close:'Chiudi', action_delete:'Elimina', action_cancel:'Annulla',
+      app_banner_title:'Frontek Reads per Android', app_banner_body:'Stessi feed e stesso catalogo, scaricati direttamente dal telefono. Gratis, senza pubblicità né account.', app_banner_cta:'Scarica l\'APK', app_banner_close:'Nascondi',
       home_kicker:'Il tuo feed', home_title:'Ultimi articoli dalle tue iscrizioni',
       home_empty_title:'Nessuna iscrizione',
       home_empty_body:'Iscriviti a qualche sito e i loro ultimi articoli compariranno qui — salvati privatamente nel tuo browser.',
@@ -190,6 +193,7 @@
       nav_home:'Inicio', nav_favorites:'Favoritos', nav_read_later:'Leer después', nav_discover:'Descubrir',
       action_refresh:'Actualizar', action_settings:'Ajustes', action_import:'Importar', action_export:'Exportar',
       action_remove:'Quitar', action_close:'Cerrar', action_delete:'Eliminar', action_cancel:'Cancelar',
+      app_banner_title:'Frontek Reads para Android', app_banner_body:'Los mismos feeds y catálogo, descargados directamente desde tu teléfono. Gratis, sin anuncios ni cuenta.', app_banner_cta:'Descargar el APK', app_banner_close:'Ocultar',
       home_kicker:'Tu feed', home_title:'Lo último de tus suscripciones',
       home_empty_title:'Sin suscripciones',
       home_empty_body:'Suscríbete a algunos sitios y sus últimos artículos aparecerán aquí — guardados de forma privada en tu navegador.',
@@ -253,6 +257,7 @@
       nav_home:'Accueil', nav_favorites:'Favoris', nav_read_later:'À lire plus tard', nav_discover:'Découvrir',
       action_refresh:'Actualiser', action_settings:'Paramètres', action_import:'Importer', action_export:'Exporter',
       action_remove:'Retirer', action_close:'Fermer', action_delete:'Supprimer', action_cancel:'Annuler',
+      app_banner_title:'Frontek Reads pour Android', app_banner_body:'Les mêmes flux et le même catalogue, téléchargés directement depuis votre téléphone. Gratuit, sans pub ni compte.', app_banner_cta:'Télécharger l\'APK', app_banner_close:'Masquer',
       home_kicker:'Votre flux', home_title:'Les derniers articles de vos abonnements',
       home_empty_title:'Aucun abonnement',
       home_empty_body:'Abonnez-vous à quelques sites et leurs derniers articles apparaîtront ici — conservés en privé dans votre navigateur.',
@@ -1315,8 +1320,20 @@
   }
 
   // ---------- wire up ----------
+  // Android app banner on Home: shown until closed, never on iPhone/iPad (APK only)
+  function initAppBanner() {
+    var box = $('#appBanner');
+    if (!box) return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios || load(LS.appBanner, '') === 'closed') return;
+    box.hidden = false;
+    $('#appBannerClose').onclick = function () { box.hidden = true; save(LS.appBanner, 'closed'); };
+  }
+
   function init() {
     $('#year').textContent = new Date().getFullYear();
+    initAppBanner();
 
     $('#navToggle').onclick = function () { $('#navLinks').classList.toggle('open'); };
     $$('.nav__links a, [data-view]').forEach(function (a) {

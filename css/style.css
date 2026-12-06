@@ -109,6 +109,24 @@ a:hover { text-decoration: underline; }
 
 /* ---------- FEED BODY / STATUS ---------- */
 .feedbody { padding: 34px 24px 72px; }
+
+/* Android app banner: one quiet strip at the top of Home, closable */
+.appbanner { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; padding: 12px 12px 12px 16px; background: var(--cream); border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 12px; }
+.appbanner[hidden] { display: none; }
+.appbanner__ico { font-size: 1.4rem; line-height: 1; flex: none; }
+.appbanner__text { flex: 1; min-width: 0; font-size: .9rem; color: var(--grey); line-height: 1.45; }
+.appbanner__text strong { color: var(--dark); margin-right: 6px; }
+.appbanner__cta { flex: none; font-weight: 800; font-size: .88rem; color: var(--teal); padding: 8px 14px; border: 1.5px solid var(--teal); border-radius: 999px; white-space: nowrap; }
+.appbanner__cta:hover { background: var(--teal); color: #fff; text-decoration: none; }
+.appbanner__close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--grey); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.appbanner__close:hover { background: rgba(38,70,83,.08); color: var(--dark); }
+.appbanner__cta:focus-visible, .appbanner__close:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .appbanner { flex-wrap: wrap; position: relative; padding-right: 44px; }
+  .appbanner__ico { display: none; }
+  .appbanner__text { flex-basis: 100%; }
+  .appbanner__close { position: absolute; top: 6px; right: 6px; }
+}
 .feedstatus { color: var(--grey); font-size: .92rem; padding: 10px 0 4px; }
 .feedstatus strong { color: var(--dark); }
 .feedstatus.err { color: var(--danger); }
