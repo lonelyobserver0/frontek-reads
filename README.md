@@ -56,14 +56,11 @@ URL being requested.
 
 The proxy is configurable in **Settings**, using `{url}` as the placeholder for the
 (encoded) feed address. Out of the box the app is set up for a **same‑origin proxy**
-at `/proxy?url={url}` and automatically falls back to public proxies if that isn't
-present:
-
-```
-Default : /proxy?url={url}                      (a proxy you host next to the app)
-Fallback: https://api.allorigins.win/raw?url={url}
-Fallback: https://api.codetabs.com/v1/proxy/?quest={url}
-```
+at `/proxy?url={url}` (`proxy/server.js`, hosted next to the app). Public proxies
+(allorigins.win, codetabs.com) are **off by default**: they would receive the visitor's IP
+and the addresses they fetch. When a feed or a full article can't be fetched, the error
+explains this and offers a one‑click **Use public proxies**, which turns them on as a
+backup and retries just what failed. The same switch is in Settings.
 
 You have two options:
 
@@ -114,8 +111,9 @@ python3 -m http.server 8080
 # then open http://localhost:8080
 ```
 
-Locally there is no same‑origin `/proxy`, so feed fetching uses the public fallback
-proxies automatically.
+Locally there is no same‑origin `/proxy`: start the proxy with `node proxy/server.js`
+(it listens on `127.0.0.1:8787`) and set the proxy in Settings to
+`http://127.0.0.1:8787/proxy?url={url}`.
 
 ## Customize
 

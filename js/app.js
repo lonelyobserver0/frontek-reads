@@ -18,11 +18,13 @@
   };
   var READ_CAP = 3000;          // cap remembered "read" keys to keep storage small
   var DEFAULT_PROXY = '/proxy?url={url}';
-  var FALLBACK_PROXIES = [
+  // Public CORS proxies: used only if the reader turns them on (one click from the
+  // notice shown when a feed fails, or in Settings). They see the IP and the addresses.
+  var PUBLIC_PROXIES = [
     'https://api.allorigins.win/raw?url={url}',
     'https://api.codetabs.com/v1/proxy/?quest={url}'
   ];
-  var PROXY_TIMEOUT = 8000;         // per attempt: a hung public proxy must not stall the chain
+  var PROXY_TIMEOUT = 8000;         // a feed that hangs must not stall the refresh
   var CACHE_TTL = 15 * 60 * 1000;   // 15 min
   var MAX_ITEMS_PER_FEED = 20;
   var CONTENT_CAP = 12000;
@@ -101,7 +103,8 @@
       confirm_delete_title:'Delete everything?',
       confirm_delete_body:'This removes all subscriptions, favorites, cache and settings from this browser.',
       status_refreshing: function (n) { return 'Refreshing ' + n + ' feed' + (n === 1 ? '' : 's') + '…'; },
-      status_load_failed: function (list) { return 'Could not load: ' + list + '. The proxy may be busy — try refresh again.'; },
+      status_load_failed: function (list) { return 'Could not load: ' + list + '. The site may be down or refusing requests — try again later.'; },
+      public_offer:'A public proxy may get through, but it will see your IP and the addresses it fetches.', action_use_public:'Use public proxies', toast_public_on:'Public proxies on — you can turn them off in Settings.', settings_public_label:'Public proxies as backup', settings_public_hint:'When our proxy can\'t fetch a feed or article, try allorigins.win and codetabs.com. They see your IP and the addresses they fetch.',
       toast_subscribed_named:        function (name) { return 'Subscribed to “' + name + '”.'; },
       toast_already_subscribed_named:function (name) { return 'Already subscribed to “' + name + '”.'; },
       toast_unsubscribed:'Unsubscribed.', toast_already_subscribed:'Already subscribed.',
@@ -163,7 +166,8 @@
       confirm_delete_title:'Eliminare tutto?',
       confirm_delete_body:'Verranno rimossi tutte le iscrizioni, i preferiti, la cache e le impostazioni da questo browser.',
       status_refreshing: function (n) { return 'Aggiorno ' + n + ' feed…'; },
-      status_load_failed: function (list) { return 'Impossibile caricare: ' + list + '. Il proxy potrebbe essere occupato — riprova ad aggiornare.'; },
+      status_load_failed: function (list) { return 'Impossibile caricare: ' + list + '. Il sito potrebbe essere giù o rifiutare le richieste — riprova più tardi.'; },
+      public_offer:'Un proxy pubblico potrebbe riuscirci, ma vedrà il tuo IP e gli indirizzi che scarica.', action_use_public:'Usa i proxy pubblici', toast_public_on:'Proxy pubblici attivi: puoi spegnerli nelle Impostazioni.', settings_public_label:'Proxy pubblici di riserva', settings_public_hint:'Quando il nostro proxy non riesce a scaricare un feed o un articolo, prova allorigins.win e codetabs.com. Vedono il tuo IP e gli indirizzi che scaricano.',
       toast_subscribed_named:        function (name) { return 'Iscritto a “' + name + '”.'; },
       toast_already_subscribed_named:function (name) { return 'Già iscritto a “' + name + '”.'; },
       toast_unsubscribed:'Iscrizione rimossa.', toast_already_subscribed:'Già iscritto.',
@@ -225,7 +229,8 @@
       confirm_delete_title:'¿Eliminar todo?',
       confirm_delete_body:'Esto elimina todas las suscripciones, favoritos, caché y ajustes de este navegador.',
       status_refreshing: function (n) { return 'Actualizando ' + n + ' feeds…'; },
-      status_load_failed: function (list) { return 'No se pudo cargar: ' + list + '. El proxy puede estar ocupado — inténtalo de nuevo.'; },
+      status_load_failed: function (list) { return 'No se pudo cargar: ' + list + '. Puede que el sitio esté caído o rechace las solicitudes — inténtalo más tarde.'; },
+      public_offer:'Un proxy público podría lograrlo, pero verá tu IP y las direcciones que descarga.', action_use_public:'Usar proxies públicos', toast_public_on:'Proxies públicos activados: puedes desactivarlos en Ajustes.', settings_public_label:'Proxies públicos de respaldo', settings_public_hint:'Cuando nuestro proxy no puede descargar un feed o un artículo, prueba allorigins.win y codetabs.com. Ven tu IP y las direcciones que descargan.',
       toast_subscribed_named:        function (name) { return 'Suscrito a “' + name + '”.'; },
       toast_already_subscribed_named:function (name) { return 'Ya suscrito a “' + name + '”.'; },
       toast_unsubscribed:'Suscripción cancelada.', toast_already_subscribed:'Ya suscrito.',
@@ -287,7 +292,8 @@
       confirm_delete_title:'Tout supprimer ?',
       confirm_delete_body:'Cela supprime tous les abonnements, favoris, le cache et les paramètres de ce navigateur.',
       status_refreshing: function (n) { return 'Actualisation de ' + n + ' flux…'; },
-      status_load_failed: function (list) { return 'Impossible de charger : ' + list + '. Le proxy est peut-être occupé — réessayez.'; },
+      status_load_failed: function (list) { return 'Impossible de charger : ' + list + '. Le site est peut-être indisponible ou refuse les requêtes — réessayez plus tard.'; },
+      public_offer:'Un proxy public pourrait y arriver, mais il verra votre IP et les adresses qu\'il télécharge.', action_use_public:'Utiliser les proxys publics', toast_public_on:'Proxys publics activés — désactivables dans les réglages.', settings_public_label:'Proxys publics de secours', settings_public_hint:'Quand notre proxy ne peut pas télécharger un flux ou un article, essayer allorigins.win et codetabs.com. Ils voient votre IP et les adresses téléchargées.',
       toast_subscribed_named:        function (name) { return 'Abonné à « ' + name + ' ».'; },
       toast_already_subscribed_named:function (name) { return 'Déjà abonné à « ' + name + ' ».'; },
       toast_unsubscribed:'Désabonné.', toast_already_subscribed:'Déjà abonné.',
@@ -363,20 +369,44 @@
       ? tpl.replace('{url}', encodeURIComponent(url))
       : tpl + encodeURIComponent(url);
   }
+  // The configured proxy (by default our own, same origin) first. Public proxies only if
+  // the reader has turned them on: they receive the visitor's IP and the addresses.
+  function fetchVia(url, tpl) {
+    var ac = new AbortController();
+    var timer = setTimeout(function () { ac.abort(); }, PROXY_TIMEOUT);
+    return fetch(proxied(url, tpl), { redirect: 'follow', signal: ac.signal })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (txt) { if (!txt || txt.length < 20) throw new Error('Empty response'); return txt; })
+      .finally(function () { clearTimeout(timer); });
+  }
   function fetchText(url) {
-    var proxies = [settings.proxy].concat(FALLBACK_PROXIES.filter(function (p) { return p !== settings.proxy; }));
+    var chain = [settings.proxy];
+    if (settings.publicProxies) {
+      chain = chain.concat(PUBLIC_PROXIES.filter(function (p) { return p !== settings.proxy; }));
+    }
     var i = 0;
     function attempt() {
-      if (i >= proxies.length) return Promise.reject(new Error('All proxies failed'));
-      var target = proxied(url, proxies[i]); i++;
-      var ac = new AbortController();
-      var timer = setTimeout(function () { ac.abort(); }, PROXY_TIMEOUT);
-      return fetch(target, { redirect: 'follow', signal: ac.signal })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-        .then(function (txt) { clearTimeout(timer); if (!txt || txt.length < 20) throw new Error('Empty response'); return txt; })
-        .catch(function () { clearTimeout(timer); return attempt(); });
+      var tpl = chain[i++];
+      return fetchVia(url, tpl).catch(function (e) { if (i < chain.length) return attempt(); throw e; });
     }
     return attempt();
+  }
+  // a public proxy could help: the reader hasn't turned them on and isn't already using one
+  function canOfferPublic() {
+    return !settings.publicProxies && PUBLIC_PROXIES.indexOf(settings.proxy) < 0;
+  }
+  function enablePublicProxies() {
+    settings.publicProxies = true; save(LS.settings, settings);
+    toast(t('toast_public_on'));
+  }
+  // the notice under a failure: what a public proxy implies, and the button that turns it on
+  function publicOffer(cls, onEnabled) {
+    var box = el('span', cls);
+    box.appendChild(document.createTextNode(t('public_offer') + ' '));
+    var b = el('button', 'linkbtn', t('action_use_public')); b.type = 'button';
+    b.onclick = function () { enablePublicProxies(); onEnabled(); };
+    box.appendChild(b);
+    return box;
   }
 
   // ---------- feed parsing ----------
@@ -652,7 +682,12 @@
       homeItems = collected;
       renderHome(); renderSourceFilters();
       btn.classList.remove('spin');
-      if (failures.length) { status.hidden = false; status.className = 'feedstatus err'; status.textContent = t('status_load_failed', failures.join(', ')); }
+      if (failures.length) {
+        status.hidden = false; status.className = 'feedstatus err';
+        status.textContent = t('status_load_failed', failures.join(', '));
+        // only the failed feeds are stale now: refreshAll(false) retries just those
+        if (canOfferPublic()) status.appendChild(publicOffer('feedstatus__offer', function () { refreshAll(false); }));
+      }
       else status.hidden = true;
     });
   }
@@ -885,6 +920,7 @@
     }).catch(function () {
       btn.disabled = false; btn.textContent = t('reader_retry_full');
       setReaderNote(t('reader_feed_preview_note'), 'warn');
+      if (canOfferPublic()) $('#readerNote').appendChild(publicOffer('reader__offer', function () { loadFullArticle(false); }));
     });
   }
 
@@ -1259,6 +1295,7 @@
   // ---------- settings ----------
   function openSettings() {
     $('#proxyInput').value = settings.proxy;
+    $('#publicToggle').checked = !!settings.publicProxies;
     $('#langSelect').value = settings.lang || 'system';
     $('#fontVal').textContent = (settings.fontScale || 100) + '%';
     $('#settingsModal').hidden = false;
@@ -1308,6 +1345,9 @@
     $('#proxyDefault').onclick = function () { $('#proxyInput').value = DEFAULT_PROXY; };
     $('#proxyInput').addEventListener('change', function () {
       settings.proxy = $('#proxyInput').value.trim() || DEFAULT_PROXY; save(LS.settings, settings);
+    });
+    $('#publicToggle').addEventListener('change', function () {
+      settings.publicProxies = this.checked; save(LS.settings, settings);
     });
     // settings: language
     $('#langSelect').addEventListener('change', function () { settings.lang = this.value; save(LS.settings, settings); applyI18n(); });
