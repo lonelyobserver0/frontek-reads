@@ -55,7 +55,7 @@ a:hover { text-decoration: underline; }
 .nav__links a:hover { color: var(--teal); text-decoration: none; }
 .nav__links a.is-active { color: var(--dark); }
 .nav__actions { display: flex; align-items: center; gap: 8px; }
-.nav__toggle { display: none; background: none; border: 0; font-size: 1.5rem; color: var(--dark); cursor: pointer; }
+.nav__ico { display: none; }
 
 .iconbtn {
   display: inline-grid; place-items: center;
@@ -326,10 +326,26 @@ a:hover { text-decoration: underline; }
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 860px) {
-  .nav__links { position: absolute; top: 64px; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); flex-direction: column; gap: 0; padding: 8px 0; display: none; }
-  .nav__links.open { display: flex; }
-  .nav__links a { padding: 12px 24px; }
-  .nav__toggle { display: block; }
+  /* a backdrop-filter would make the header the box the fixed bar is placed in */
+  .nav { backdrop-filter: none; background: #fff; }
+  /* the four views become a bottom bar, like the Android app */
+  .nav__links {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: flex; gap: 0; justify-content: space-around;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .nav__links a {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 4px 2px; font-size: .72rem; font-weight: 700; color: var(--grey); text-align: center;
+  }
+  .nav__links a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav__ico { display: block; width: 56px; height: 30px; padding: 4px 16px; border-radius: 999px; fill: currentColor; transition: background .15s ease; }
+  .nav__links a.is-active { color: var(--dark); }
+  .nav__links a.is-active .nav__ico { background: rgba(42,157,143,.16); color: var(--teal); }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .articles { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: 1fr; }
   .footer__inner { flex-direction: column; }
@@ -355,8 +371,6 @@ a:hover { text-decoration: underline; }
   .nav__brand .brand-mark { width: 32px; height: 32px; margin-right: 8px; }
   .nav__actions { gap: 6px; }
   .iconbtn { width: 36px; height: 36px; font-size: 1.05rem; }
-  .nav__toggle { font-size: 1.4rem; padding: 0 2px; }
-  .nav__links a { padding: 12px 16px; }
   .article { padding: 16px; }
   .article__row { gap: 12px; }
   .article__thumb { flex-basis: 64px; width: 64px; height: 64px; border-radius: 10px; }

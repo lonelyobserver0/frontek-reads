@@ -1335,10 +1335,6 @@
     $('#year').textContent = new Date().getFullYear();
     initAppBanner();
 
-    $('#navToggle').onclick = function () { $('#navLinks').classList.toggle('open'); };
-    $$('.nav__links a, [data-view]').forEach(function (a) {
-      if (a.getAttribute('data-view')) a.addEventListener('click', function () { $('#navLinks').classList.remove('open'); });
-    });
     window.addEventListener('hashchange', routeFromHash);
 
     $('#btnSubs').onclick = function () { location.hash = '#subs'; };
