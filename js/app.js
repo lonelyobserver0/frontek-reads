@@ -416,8 +416,14 @@
 
   // ---------- feed parsing ----------
   function textOf(node, sel) { var n = node.querySelector(sel); return n ? n.textContent.trim() : ''; }
+  // Feed HTML is parsed in an inert document (DOMParser): a <div> made with
+  // document.createElement and filled with innerHTML runs <img onerror> even if it
+  // is never attached to the page.
+  function inertBody(html) { return new DOMParser().parseFromString(html || '', 'text/html').body; }
+  // only http(s) links reach an href: a feed or a ?read= link can carry javascript:
+  function webUrl(u) { var s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; }
   function stripHtml(html) {
-    var d = document.createElement('div'); d.innerHTML = html || '';
+    var d = inertBody(html);
     var tx = (d.textContent || '').replace(/\s+/g, ' ').trim();
     return tx.length > 260 ? tx.slice(0, 257) + '…' : tx;
   }
@@ -806,7 +812,7 @@
     return doc.body.innerHTML;
   }
   function isTruncated(html) {
-    var d = document.createElement('div'); d.innerHTML = html || '';
+    var d = inertBody(html);
     var text = (d.textContent || '').trim();
     if (CONTINUE_RE.test(text)) return true;
     return text.length < 900;
@@ -865,9 +871,9 @@
     slot.hidden = false;
     slot.className = 'reader__note-slot' + (kind ? ' reader__note-slot--' + kind : '');
     slot.appendChild(document.createTextNode(text + ' '));
-    if (readerItem && readerItem.link) {
+    if (readerItem && webUrl(readerItem.link)) {
       var a = el('a', null, t('reader_open_original'));
-      a.href = readerItem.link; a.target = '_blank'; a.rel = 'noopener';
+      a.href = webUrl(readerItem.link); a.target = '_blank'; a.rel = 'noopener';
       slot.appendChild(a);
     }
   }
@@ -887,8 +893,8 @@
     $('#readerDate').textContent = item.date ? fmtDate(item.date) : '';
     var ttl = $('#readerTitle');
     ttl.textContent = item.title || '(untitled)';
-    ttl.href = item.link || '#';
-    $('#readerOriginal').href = item.link || '#';
+    ttl.href = webUrl(item.link) || '#';
+    $('#readerOriginal').href = webUrl(item.link) || '#';
     paintReaderToggle($('#readerFav'), 'fav');
     paintReaderToggle($('#readerRl'), 'rl');
 
@@ -899,18 +905,18 @@
     else body.appendChild(el('p', 'reader__note', item.summary || t('no_preview')));
 
     var full = $('#readerFull');
-    full.hidden = !item.link; full.disabled = false; full.textContent = t('reader_read_full');
+    full.hidden = !webUrl(item.link); full.disabled = false; full.textContent = t('reader_read_full');
 
     $('#readerModal').hidden = false;
     document.body.style.overflow = 'hidden';
     $('#readerScroll').scrollTop = 0;
 
-    if (item.link && (!feedHtml.trim() || isTruncated(item.content || ''))) loadFullArticle(true);
+    if (webUrl(item.link) && (!feedHtml.trim() || isTruncated(item.content || ''))) loadFullArticle(true);
   }
   function closeReader() { $('#readerModal').hidden = true; document.body.style.overflow = ''; }
 
   function loadFullArticle(auto) {
-    if (!readerItem || !readerItem.link) return;
+    if (!readerItem || !webUrl(readerItem.link)) return;
     var btn = $('#readerFull');
     btn.disabled = true; btn.textContent = t('reader_loading_full');
     if (auto) setReaderNote('');
@@ -970,18 +976,18 @@
 
     var h = el('h3', 'article__title');
     var a = el('a', null, it.title);
-    a.href = it.link || '#';
+    a.href = webUrl(it.link) || '#';
     a.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) { markReadAndRefresh(it); return; } e.preventDefault(); openReader(it); });
     h.appendChild(a); main.appendChild(h);
     if (it.summary) main.appendChild(el('p', 'article__desc', it.summary));
     row.appendChild(main); card.appendChild(row);
 
     var foot = el('div', 'article__foot');
-    var read = el('a', 'article__link', t('card_read_here')); read.href = it.link || '#';
+    var read = el('a', 'article__link', t('card_read_here')); read.href = webUrl(it.link) || '#';
     read.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) { markReadAndRefresh(it); return; } e.preventDefault(); openReader(it); });
     foot.appendChild(read);
     var orig = el('a', 'article__link article__link--muted', t('reader_open_original'));
-    orig.href = it.link || '#'; orig.target = '_blank'; orig.rel = 'noopener';
+    orig.href = webUrl(it.link) || '#'; orig.target = '_blank'; orig.rel = 'noopener';
     orig.addEventListener('click', function () { markReadAndRefresh(it); });
     foot.appendChild(orig);
     var acts = el('div', 'article__acts');
@@ -1094,7 +1100,7 @@
       add.onclick = function () { addSub({ title: entry.title, feed: entry.feed, site: entry.site }); var q = $('#searchInput').value; q ? runDiscover(q) : renderDiscoverDefault(); refreshAll(false); };
       btns.appendChild(add);
     }
-    if (entry.site) { var v = el('a', 'btn btn--ghost btn--dark btn--sm', t('site_link')); v.href = entry.site; v.target = '_blank'; v.rel = 'noopener'; btns.appendChild(v); }
+    if (webUrl(entry.site)) { var v = el('a', 'btn btn--ghost btn--dark btn--sm', t('site_link')); v.href = webUrl(entry.site); v.target = '_blank'; v.rel = 'noopener'; btns.appendChild(v); }
     card.appendChild(btns);
     return card;
   }
@@ -1117,7 +1123,7 @@
       add.onclick = function () { addSub({ title: r.title, feed: r.feed, site: r.site }); runDiscover($('#searchInput').value); refreshAll(false); };
       btns.appendChild(add);
     }
-    if (r.site) { var v = el('a', 'btn btn--ghost btn--dark btn--sm', t('site_link')); v.href = r.site; v.target = '_blank'; v.rel = 'noopener'; btns.appendChild(v); }
+    if (webUrl(r.site)) { var v = el('a', 'btn btn--ghost btn--dark btn--sm', t('site_link')); v.href = webUrl(r.site); v.target = '_blank'; v.rel = 'noopener'; btns.appendChild(v); }
     card.appendChild(btns);
     return card;
   }
@@ -1289,7 +1295,7 @@
   function openFromQuery() {
     try {
       var p = new URLSearchParams(location.search);
-      var link = p.get('read'); if (!link) return;
+      var link = webUrl(p.get('read')); if (!link) return;
       var item = { title: p.get('t') || link, link: link, source: p.get('s') || '', content: '', summary: '' };
       // pulisci la query dall'URL: la barra resta pulita e un refresh non riapre
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
